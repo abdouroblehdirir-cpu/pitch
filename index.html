@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090b12">
+  <meta name="description" content="A transparent football fixture desk with live scoreboards, market-implied probabilities and a local prediction audit.">
+  <title>Pitch — Football intelligence, without the noise</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090b12;
+      --panel: rgba(19, 23, 34, .72);
+      --panel-strong: rgba(25, 30, 44, .9);
+      --line: rgba(255,255,255,.085);
+      --muted: #8b93a7;
+      --text: #f2f4f8;
+      --lime: #b8f46a;
+      --mint: #7fe0bd;
+      --orange: #f6aa6b;
+      --red: #fa777a;
+      --blue: #8fa8ff;
+      --radius: 20px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 74% -8%, rgba(68, 102, 170, .2), transparent 38rem),
+        radial-gradient(ellipse at 4% 18%, rgba(113, 171, 93, .10), transparent 32rem),
+        var(--bg);
+    }
+    button, input, select { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    .shell { width: min(1440px, calc(100% - 40px)); margin: 0 auto; }
+    .topbar {
+      min-height: 76px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--line); gap: 20px;
+    }
+    .brand { display:flex; align-items:center; gap:11px; font-weight:800; letter-spacing:.04em; }
+    .brand-mark { width:31px; height:31px; border-radius:10px; background:var(--lime); display:grid; place-items:center; color:#10150b; font-size:18px; }
+    .brand small { display:block; color:var(--muted); font-size:9px; letter-spacing:.2em; font-weight:700; margin-top:2px; }
+    .top-right { display:flex; align-items:center; gap:10px; }
+    .live-pill, .source-pill, .tiny-pill {
+      border:1px solid var(--line); background:rgba(255,255,255,.035); border-radius:99px;
+      color:#c6ccda; padding:7px 11px; font-size:11px; display:inline-flex; align-items:center; gap:7px; white-space:nowrap;
+    }
+    .pulse { width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 12px var(--lime); }
+    .lang-toggle { border:1px solid var(--line); border-radius:10px; background:rgba(255,255,255,.04); padding:8px 10px; color:#d5dae5; font-size:11px; }
+    .hero { padding:46px 0 30px; display:grid; grid-template-columns:1fr auto; align-items:end; gap:20px; }
+    .eyebrow { color:var(--lime); text-transform:uppercase; letter-spacing:.17em; font-size:10px; font-weight:800; display:flex; gap:9px; align-items:center; }
+    h1 { margin:13px 0 9px; font-size:clamp(34px, 5vw, 61px); letter-spacing:-.055em; line-height:.99; font-weight:690; }
+    .hero-copy { color:#a4adbf; margin:0; max-width:650px; line-height:1.6; font-size:14px; }
+    .hero-stamp { text-align:right; color:var(--muted); font-size:11px; line-height:1.6; padding-bottom:6px; }
+    .hero-stamp strong { color:#d5dbe7; font-weight:600; }
+    .control-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; margin:0 0 17px; }
+    .date-nav { display:flex; align-items:center; gap:8px; }
+    .date-nav button, .refresh, .soft-button, .primary-button {
+      border:1px solid var(--line); background:rgba(255,255,255,.045); border-radius:11px; padding:10px 13px;
+      color:#e4e8f0; font-size:12px; transition:background .18s, transform .18s, border-color .18s;
+    }
+    .date-nav button:hover, .refresh:hover, .soft-button:hover { background:rgba(255,255,255,.09); border-color:rgba(255,255,255,.17); }
+    .date-input { color:#e4e8f0; border:1px solid var(--line); border-radius:11px; background:rgba(255,255,255,.045); padding:9px 11px; font-size:12px; color-scheme:dark; }
+    .refresh { display:inline-flex; gap:8px; align-items:center; }
+    .refresh:disabled { opacity:.55; cursor:wait; }
+    .refresh svg { width:14px; height:14px; }
+    .date-label { color:#dbe0e9; font-size:13px; font-weight:650; min-width:130px; }
+    .stat-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-bottom:20px; }
+    .stat { border:1px solid var(--line); background:linear-gradient(140deg, rgba(255,255,255,.055), rgba(255,255,255,.018)); border-radius:16px; padding:15px 17px; }
+    .stat-label { color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:.11em; }
+    .stat-value { font-size:22px; font-weight:700; letter-spacing:-.04em; margin-top:7px; }
+    .stat-note { font-size:10px; color:#758096; margin-top:4px; }
+    .layout { display:grid; grid-template-columns:minmax(0, 1fr) 320px; gap:17px; align-items:start; padding-bottom:55px; }
+    .panel { border:1px solid var(--line); background:linear-gradient(145deg, rgba(26,31,46,.78), rgba(13,16,25,.88)); box-shadow:0 20px 70px rgba(0,0,0,.16); backdrop-filter:blur(18px); border-radius:var(--radius); }
+    .fixtures-panel { overflow:hidden; }
+    .panel-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 19px; border-bottom:1px solid var(--line); }
+    .panel-title { font-size:14px; font-weight:700; }
+    .panel-subtitle { color:var(--muted); font-size:10px; margin-top:4px; }
+    .filters { display:flex; gap:6px; overflow:auto; padding:12px 16px; border-bottom:1px solid var(--line); scrollbar-width:none; }
+    .filters::-webkit-scrollbar { display:none; }
+    .filter-chip { flex:0 0 auto; border:1px solid transparent; border-radius:99px; background:transparent; color:#8f98ab; font-size:10px; padding:7px 10px; }
+    .filter-chip.active { color:#e8efdf; border-color:rgba(184,244,106,.26); background:rgba(184,244,106,.08); }
+    .fixture-list { padding:8px 13px 14px; }
+    .fixture { border-bottom:1px solid rgba(255,255,255,.055); padding:15px 7px 14px; }
+    .fixture:last-child { border-bottom:0; }
+    .fixture-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+    .league-line { display:flex; align-items:center; gap:8px; min-width:0; }
+    .league-icon { height:25px; width:25px; border-radius:8px; border:1px solid var(--line); background:rgba(255,255,255,.055); display:grid; place-items:center; font-size:12px; }
+    .league-name { font-size:11px; font-weight:650; color:#d4dae5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .kickoff { color:#929bad; font-size:10px; white-space:nowrap; }
+    .live-label { color:var(--lime); font-size:9px; font-weight:750; letter-spacing:.08em; }
+    .fixture-main { display:grid; grid-template-columns:minmax(190px, 1fr) minmax(220px, .92fr) auto; gap:12px; align-items:center; }
+    .teams { display:grid; gap:8px; }
+    .team { display:flex; justify-content:space-between; align-items:center; gap:12px; min-width:0; }
+    .team-name { font-size:13px; font-weight:630; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .team-record { color:#747e93; font-size:10px; white-space:nowrap; }
+    .prob-block { min-width:0; }
+    .prob-caption { color:#768095; font-size:9px; display:flex; justify-content:space-between; margin-bottom:6px; text-transform:uppercase; letter-spacing:.1em; }
+    .prob-row { display:grid; grid-template-columns:repeat(3, 1fr); gap:5px; }
+    .prob { border:1px solid rgba(255,255,255,.075); background:rgba(255,255,255,.035); border-radius:8px; padding:7px 8px; display:flex; align-items:center; justify-content:space-between; color:#b8c0d0; font-size:10px; }
+    .prob b { color:#f0f3f8; font-size:11px; }
+    .prob.leader { border-color:rgba(184,244,106,.26); background:rgba(184,244,106,.075); }
+    .prob-unavailable { color:#788195; font-size:10px; border:1px dashed rgba(255,255,255,.12); border-radius:9px; padding:10px; }
+    .odds-foot { color:#6e788d; font-size:9px; margin-top:6px; }
+    .pick-select { border:1px solid var(--line); border-radius:9px; padding:7px 8px; background:#121724; color:#aeb7c7; font-size:10px; }
+    .empty { text-align:center; padding:50px 16px; color:#919aad; }
+    .empty-mark { font-size:24px; margin-bottom:11px; }
+    .empty strong { display:block; color:#e0e5ee; font-size:13px; margin-bottom:6px; }
+    .empty p { font-size:11px; line-height:1.6; margin:0 auto; max-width:370px; }
+    .sidebar { display:grid; gap:14px; }
+    .side-panel { padding:17px; }
+    .side-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+    .side-title { font-size:12px; font-weight:700; }
+    .count-badge { background:rgba(184,244,106,.11); color:var(--lime); border-radius:7px; padding:5px 7px; font-size:10px; }
+    .builder-empty { border:1px dashed rgba(255,255,255,.12); border-radius:12px; padding:17px 13px; text-align:center; color:#818ba0; font-size:10px; line-height:1.6; }
+    .builder-list { display:grid; gap:8px; }
+    .builder-item { display:grid; grid-template-columns:1fr auto; align-items:center; gap:6px; border-bottom:1px solid var(--line); padding:7px 0; font-size:10px; }
+    .builder-item small { display:block; color:#7d879a; margin-top:3px; }
+    .remove-pick { background:none; border:0; color:#8992a5; padding:4px 6px; }
+    .joint { padding:12px; border-radius:12px; background:rgba(184,244,106,.075); border:1px solid rgba(184,244,106,.16); margin-top:12px; }
+    .joint-label { color:#a6bd8e; text-transform:uppercase; font-size:9px; letter-spacing:.12em; }
+    .joint-value { font-size:23px; font-weight:730; margin-top:5px; letter-spacing:-.04em; }
+    .joint-note { color:#86917b; font-size:9px; line-height:1.5; margin-top:5px; }
+    .method-grid { display:grid; gap:11px; }
+    .method-row { display:flex; gap:10px; align-items:flex-start; }
+    .method-icon { width:23px; height:23px; flex:0 0 auto; display:grid; place-items:center; color:var(--mint); background:rgba(127,224,189,.1); border-radius:7px; font-size:11px; }
+    .method-row strong { font-size:10px; display:block; margin-bottom:4px; }
+    .method-row span { color:#858fa2; font-size:9px; line-height:1.5; display:block; }
+    .audit-stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .audit-stat { background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.05); border-radius:10px; padding:10px; }
+    .audit-stat strong { font-size:17px; display:block; }
+    .audit-stat span { color:#818b9e; font-size:9px; }
+    .audit-history { max-height:180px; overflow:auto; margin-top:11px; }
+    .audit-row { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); color:#aab2c0; font-size:9px; }
+    .audit-row b { color:#e0e5ed; font-weight:650; }
+    .disclaimer { color:#778195; font-size:9px; line-height:1.6; border-left:2px solid rgba(246,170,107,.65); padding-left:10px; }
+    .footer { border-top:1px solid var(--line); padding:17px 0 24px; display:flex; justify-content:space-between; gap:18px; color:#6f798d; font-size:9px; line-height:1.6; }
+    .footer a { color:#abb5c6; text-decoration:none; }
+    .toast { position:fixed; bottom:20px; left:50%; transform:translate(-50%, 30px); opacity:0; pointer-events:none; background:#d9f7b3; color:#15200b; padding:11px 16px; border-radius:11px; font-size:12px; font-weight:650; transition:.25s; z-index:5; }
+    .toast.show { transform:translate(-50%,0); opacity:1; }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    @media (max-width:980px) {
+      .layout { grid-template-columns:1fr; }
+      .sidebar { grid-template-columns:repeat(2, minmax(0,1fr)); }
+      .fixture-main { grid-template-columns:minmax(170px, .9fr) minmax(210px, 1fr) auto; }
+    }
+    @media (max-width:640px) {
+      .shell { width:min(100% - 24px, 560px); }
+      .topbar { min-height:65px; }
+      .top-right { gap:6px; }
+      .live-pill { font-size:0; padding:9px; }
+      .live-pill .pulse { margin:0; }
+      .source-pill { display:none; }
+      .hero { padding:34px 0 24px; grid-template-columns:1fr; }
+      .hero-stamp { text-align:left; padding:0; }
+      .control-row { align-items:flex-start; }
+      .date-nav { width:100%; }
+      .date-nav .date-label { flex:1; text-align:center; min-width:0; }
+      .date-input { max-width:145px; }
+      .refresh { margin-left:auto; }
+      .stat-grid { gap:7px; }
+      .stat { padding:12px 10px; border-radius:13px; }
+      .stat-label { font-size:8px; letter-spacing:.06em; }
+      .stat-value { font-size:19px; }
+      .stat-note { font-size:8px; }
+      .layout { gap:12px; }
+      .panel-head { padding:15px; }
+      .fixture-list { padding:5px 11px 10px; }
+      .fixture { padding:14px 2px; }
+      .fixture-main { grid-template-columns:1fr auto; gap:11px; }
+      .teams { grid-column:1; }
+      .prob-block { grid-column:1 / -1; grid-row:2; }
+      .pick-select { grid-column:2; grid-row:1; align-self:center; }
+      .fixture-top { margin-bottom:10px; }
+      .sidebar { grid-template-columns:1fr; }
+      .footer { flex-direction:column; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior:auto !important; transition:none !important; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand" aria-label="Pitch">
+        <div class="brand-mark" aria-hidden="true">◉</div>
+        <div>PITCH<small>FOOTBALL INTELLIGENCE</small></div>
+      </div>
+      <div class="top-right">
+        <span class="source-pill" id="sourcePill">ESPN public scoreboard</span>
+        <span class="live-pill"><i class="pulse"></i><span data-i18n="liveConnected">LIVE DATA</span></span>
+        <button class="lang-toggle" id="langToggle" type="button" aria-label="Switch language">FR</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <div class="eyebrow"><span>✳</span><span data-i18n="eyebrow">THE MATCH DESK · TRANSPARENT BY DESIGN</span></div>
+          <h1 data-i18n="headline">Football, minus the noise.</h1>
+          <p class="hero-copy" data-i18n="heroCopy">A live view of tracked fixtures and the probabilities markets imply. No invented picks, no promises of certainty.</p>
+        </div>
+        <div class="hero-stamp"><span data-i18n="edition">MATCHDAY EDITION</span><br><strong id="todayStamp">—</strong></div>
+      </section>
+
+      <div class="control-row">
+        <div class="date-nav">
+          <button type="button" id="prevDay" aria-label="Previous day">←</button>
+          <div class="date-label" id="dateLabel">—</div>
+          <button type="button" id="nextDay" aria-label="Next day">→</button>
+          <input class="date-input" type="date" id="dateInput" aria-label="Choose match date">
+        </div>
+        <button type="button" class="refresh" id="refreshBtn">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16 9a6 6 0 0 0-10.8-3.6L4 7M4 7V3.8M4 7h3.2M4 11a6 6 0 0 0 10.8 3.6L16 13m0 0v3.2M16 13h-3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-i18n="refresh">Refresh data</span>
+        </button>
+      </div>
+
+      <section class="stat-grid" aria-label="Matchday overview">
+        <div class="stat"><div class="stat-label" data-i18n="fixturesTracked">FIXTURES TRACKED</div><div class="stat-value" id="fixtureCount">—</div><div class="stat-note" data-i18n="fixturesNote">Across the selected competitions</div></div>
+        <div class="stat"><div class="stat-label" data-i18n="marketsAvailable">MARKET ESTIMATES</div><div class="stat-value" id="marketCount">—</div><div class="stat-note" data-i18n="marketsNote">Only where 1X2 odds are supplied</div></div>
+        <div class="stat"><div class="stat-label" data-i18n="lastUpdated">LAST UPDATED</div><div class="stat-value" id="updatedAt">—</div><div class="stat-note" id="updateNote">—</div></div>
+      </section>
+
+      <div class="layout">
+        <section class="panel fixtures-panel">
+          <div class="panel-head">
+            <div><div class="panel-title" data-i18n="fixturesTitle">Fixtures & market view</div><div class="panel-subtitle" id="coverageNote">—</div></div>
+            <span class="tiny-pill" id="coverageBadge"><i class="pulse"></i><span data-i18n="coverage">12 LEAGUES</span></span>
+          </div>
+          <nav class="filters" id="leagueFilters" aria-label="Filter competitions"></nav>
+          <div class="fixture-list" id="fixtureList" aria-live="polite">
+            <div class="empty"><div class="empty-mark">◌</div><strong data-i18n="loading">Loading fixture feeds…</strong><p data-i18n="loadingNote">Each competition is queried directly. Results depend on source availability.</p></div>
+          </div>
+        </section>
+
+        <aside class="sidebar">
+          <section class="panel side-panel">
+            <div class="side-head"><div class="side-title" data-i18n="builderTitle">Accumulator sandbox</div><span class="count-badge" id="builderCount">0</span></div>
+            <div id="builderContent"></div>
+          </section>
+
+          <section class="panel side-panel">
+            <div class="side-head"><div class="side-title" data-i18n="auditTitle">Local audit trail</div><button class="soft-button" id="clearAudit" type="button" data-i18n="clear">Clear</button></div>
+            <div class="audit-stats">
+              <div class="audit-stat"><strong id="auditSaved">0</strong><span data-i18n="savedEstimates">Saved estimates</span></div>
+              <div class="audit-stat"><strong id="auditSettled">0</strong><span data-i18n="settled">Settled</span></div>
+            </div>
+            <div class="audit-history" id="auditHistory"></div>
+          </section>
+
+          <section class="panel side-panel">
+            <div class="side-head"><div class="side-title" data-i18n="methodTitle">How this works</div><span class="tiny-pill">01 / 02</span></div>
+            <div class="method-grid">
+              <div class="method-row"><div class="method-icon">↗</div><div><strong data-i18n="methodOdds">Market-implied estimates</strong><span data-i18n="methodOddsCopy">If ESPN supplies 1X2 odds, probabilities are converted from American odds and normalized to remove the bookmaker margin.</span></div></div>
+              <div class="method-row"><div class="method-icon">⌁</div><div><strong data-i18n="methodSource">Source & coverage</strong><span data-i18n="methodSourceCopy">ESPN public scoreboard, across the competitions listed here. It is not a complete world-fixture feed and may change without notice.</span></div></div>
+              <div class="method-row"><div class="method-icon">◷</div><div><strong data-i18n="methodRefresh">Refresh & audit</strong><span data-i18n="methodRefreshCopy">Refreshes while open. First available market estimates are stored locally in this browser and matched to final scores when revisited.</span></div></div>
+            </div>
+          </section>
+
+          <section class="panel side-panel">
+            <div class="side-head"><div class="side-title" data-i18n="limitsTitle">Straight talk</div><span class="tiny-pill">INFO</span></div>
+            <p class="disclaimer" data-i18n="disclaimer">No risk-free bets exist. Odds are not a guarantee or independent model forecast. No GPT/Gemini ensemble, xG model, EV claim, or accuracy rate is presented because those inputs are not available here. The accumulator math assumes independent legs and can substantially understate risk.</p>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div><span data-i18n="footerText">Built as a static site. No account, server, private API key, or personal data required.</span><br><span data-i18n="sourceLine">Fixture source:</span> <a href="https://www.espn.com/soccer/" target="_blank" rel="noreferrer">ESPN Soccer</a> · <span data-i18n="sourceLine2">Market data only appears when included in the feed.</span></div>
+      <div>Pitch / v1.0 <span aria-hidden="true">·</span> <span data-i18n="notAdvice">For information only, not betting advice.</span></div>
+    </footer>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    (() => {
+      "use strict";
+      const LEAGUES = [
+        { id:"eng.1", name:"Premier League", flag:"🏴" },
+        { id:"eng.2", name:"Championship", flag:"🏴" },
+        { id:"esp.1", name:"LaLiga", flag:"🇪🇸" },
+        { id:"ger.1", name:"Bundesliga", flag:"🇩🇪" },
+        { id:"ita.1", name:"Serie A", flag:"🇮🇹" },
+        { id:"fra.1", name:"Ligue 1", flag:"🇫🇷" },
+        { id:"ned.1", name:"Eredivisie", flag:"🇳🇱" },
+        { id:"por.1", name:"Primeira Liga", flag:"🇵🇹" },
+        { id:"uefa.champions", name:"Champions League", flag:"✦" },
+        { id:"uefa.europa", name:"Europa League", flag:"✧" },
+        { id:"usa.1", name:"MLS", flag:"🇺🇸" },
+        { id:"bra.1", name:"Brazil Serie A", flag:"🇧🇷" }
+      ];
+      const I18N = {
+        en: {
+          liveConnected:"LIVE DATA", eyebrow:"THE MATCH DESK · TRANSPARENT BY DESIGN", headline:"Football, minus the noise.",
+          heroCopy:"A live view of tracked fixtures and the probabilities markets imply. No invented picks, no promises of certainty.",
+          edition:"MATCHDAY EDITION", refresh:"Refresh data", fixturesTracked:"FIXTURES TRACKED", fixturesNote:"Across the selected competitions",
+          marketsAvailable:"MARKET ESTIMATES", marketsNote:"Only where 1X2 odds are supplied", lastUpdated:"LAST UPDATED",
+          fixturesTitle:"Fixtures & market view", coverage:"12 LEAGUES", loading:"Loading fixture feeds…",
+          loadingNote:"Each competition is queried directly. Results depend on source availability.", builderTitle:"Accumulator sandbox",
+          builderEmpty:"Choose a market outcome on a fixture to add a leg. This is a probability calculator, not a recommendation.",
+          builderAdd:"Add to sandbox", builderRemove:"Remove", combined:"COMBINED IMPLIED CHANCE", legs:"legs",
+          combinedNote:"Product of the displayed market probabilities; assumes independent outcomes. Not a safety rating.",
+          auditTitle:"Local audit trail", clear:"Clear", savedEstimates:"Saved estimates", settled:"Settled",
+          auditEmpty:"No saved market estimates yet. When odds are available, the first estimate is stored in this browser.",
+          auditHit:"hit", auditMiss:"miss", auditPending:"pending", methodTitle:"How this works",
+          methodOdds:"Market-implied estimates", methodOddsCopy:"If ESPN supplies 1X2 odds, probabilities are converted from American odds and normalized to remove the bookmaker margin.",
+          methodSource:"Source & coverage", methodSourceCopy:"ESPN public scoreboard, across the competitions listed here. It is not a complete world-fixture feed and may change without notice.",
+          methodRefresh:"Refresh & audit", methodRefreshCopy:"Refreshes while open. First available market estimates are stored locally in this browser and matched to final scores when revisited.",
+          limitsTitle:"Straight talk", disclaimer:"No risk-free bets exist. Odds are not a guarantee or independent model forecast. No GPT/Gemini ensemble, xG model, EV claim, or accuracy rate is presented because those inputs are not available here. The accumulator math assumes independent legs and can substantially understate risk.",
+          footerText:"Built as a static site. No account, server, private API key, or personal data required.", sourceLine:"Fixture source:",
+          sourceLine2:"Market data only appears when included in the feed.", notAdvice:"For information only, not betting advice.",
+          allCompetitions:"All tracked", noMatches:"No fixtures in the feed for this date.", noMatchesNote:"This is a real empty result, not a placeholder. Try another date or refresh later.",
+          noOdds:"No 1X2 odds supplied for this match.", noOddsSource:"Market estimate unavailable", market:"MARKET IMPLIED ·", provider:"Source",
+          live:"LIVE", final:"FINAL", scheduled:"SCHEDULED", refreshError:"Some fixture feeds could not be reached. Showing the results that did load.",
+          refreshed:"Data refreshed", cleared:"Local audit cleared.", saved:"Available market estimates saved locally.",
+          coverageNote:"Selected public scoreboard feeds · not all leagues worldwide", loadingTime:"CHECKING FEEDS",
+          totalTime:"competition feeds", home:"HOME", draw:"DRAW", away:"AWAY", selectOutcome:"Choose outcome",
+          noAuditOdds:"No market estimate stored", noSettled:"No settled estimates", updatedNow:"Just now", markets:"markets",
+          previous:"Previous day", next:"Next day", today:"Today", noOddsTool:"Market data unavailable", removeAll:"Remove all"
+        },
+        fr: {
+          liveConnected:"DONNÉES EN DIRECT", eyebrow:"LE BUREAU DES MATCHS · TRANSPARENT PAR DESIGN", headline:"Le football, sans le bruit.",
+          heroCopy:"Les rencontres suivies et les probabilités implicites du marché. Aucun pronostic inventé, aucune promesse de certitude.",
+          edition:"ÉDITION DU JOUR", refresh:"Actualiser", fixturesTracked:"MATCHS SUIVIS", fixturesNote:"Dans les compétitions sélectionnées",
+          marketsAvailable:"ESTIMATIONS DU MARCHÉ", marketsNote:"Uniquement si les cotes 1N2 sont fournies", lastUpdated:"DERNIÈRE MISE À JOUR",
+          fixturesTitle:"Rencontres & marché", coverage:"12 LIGUES", loading:"Chargement des flux…",
+          loadingNote:"Chaque compétition est interrogée directement. Les résultats dépendent de la disponibilité de la source.", builderTitle:"Simulateur de combiné",
+          builderEmpty:"Choisissez une issue sur un match pour l’ajouter. Calcul de probabilité, pas une recommandation.",
+          builderAdd:"Ajouter au simulateur", builderRemove:"Retirer", combined:"PROBABILITÉ IMPLICITE COMBINÉE", legs:"sélections",
+          combinedNote:"Produit des probabilités du marché affichées ; suppose des issues indépendantes. Ce n’est pas une note de sécurité.",
+          auditTitle:"Historique local", clear:"Effacer", savedEstimates:"Estimations enregistrées", settled:"Terminées",
+          auditEmpty:"Aucune estimation enregistrée. Si des cotes sont disponibles, la première estimation sera stockée dans ce navigateur.",
+          auditHit:"réussie", auditMiss:"perdue", auditPending:"en attente", methodTitle:"Méthode",
+          methodOdds:"Estimations implicites du marché", methodOddsCopy:"Si ESPN fournit des cotes 1N2, les probabilités sont converties depuis les cotes américaines et normalisées pour retirer la marge du bookmaker.",
+          methodSource:"Source & couverture", methodSourceCopy:"Classements publics ESPN, pour les compétitions affichées. La couverture mondiale n’est pas exhaustive et la source peut changer sans préavis.",
+          methodRefresh:"Actualisation & audit", methodRefreshCopy:"Actualisation lorsque la page reste ouverte. Les premières estimations sont stockées localement et comparées au score final lors d’une visite ultérieure.",
+          limitsTitle:"En toute transparence", disclaimer:"Aucun pari n’est sans risque. Les cotes ne garantissent rien et ne constituent pas un modèle indépendant. Aucun ensemble GPT/Gemini, modèle xG, calcul EV ou taux de réussite n’est affiché sans données vérifiables. Le calcul du combiné suppose des sélections indépendantes et peut sous-estimer fortement le risque.",
+          footerText:"Site statique. Aucun compte, serveur, clé API privée ou donnée personnelle requis.", sourceLine:"Source des matchs :",
+          sourceLine2:"Les cotes n’apparaissent que si le flux les fournit.", notAdvice:"À titre informatif, pas un conseil de pari.",
+          allCompetitions:"Toutes", noMatches:"Aucun match dans le flux à cette date.", noMatchesNote:"Résultat réellement vide, pas une donnée fictive. Essayez une autre date ou actualisez plus tard.",
+          noOdds:"Aucune cote 1N2 fournie pour ce match.", noOddsSource:"Estimation indisponible", market:"IMPLICITE DU MARCHÉ ·", provider:"Source",
+          live:"EN DIRECT", final:"TERMINÉ", scheduled:"PROGRAMMÉ", refreshError:"Certains flux sont indisponibles. Les résultats chargés restent affichés.",
+          refreshed:"Données actualisées", cleared:"Historique local effacé.", saved:"Estimations disponibles enregistrées localement.",
+          coverageNote:"Flux publics sélectionnés · pas toutes les ligues du monde", loadingTime:"VÉRIFICATION",
+          totalTime:"flux de compétitions", home:"DOMICILE", draw:"NUL", away:"EXTÉRIEUR", selectOutcome:"Choisir l’issue",
+          noAuditOdds:"Aucune estimation enregistrée", noSettled:"Aucune estimation terminée", updatedNow:"À l’instant", markets:"marchés",
+          previous:"Jour précédent", next:"Jour suivant", today:"Aujourd’hui", noOddsTool:"Cotes indisponibles", removeAll:"Tout retirer"
+        }
+      };
+      const LANG_KEY = "pitch-language-v1";
+      const AUDIT_KEY = "pitch-market-audit-v1";
+      let lang = localStorage.getItem(LANG_KEY) || "en";
+      let selectedDate = localDateISO(new Date());
+      let activeLeague = "all";
+      let events = [];
+      let failures = 0;
+      let busy = false;
+      let toastTimer;
+      let builder = [];
+
+      function localDateISO(d) {
+        const parts = new Intl.DateTimeFormat("en-CA", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, year:"numeric", month:"2-digit", day:"2-digit" }).formatToParts(d);
+        const m = Object.fromEntries(parts.map(p=>[p.type,p.value]));
+        return `${m.year}-${m.month}-${m.day}`;
+      }
+      function ymd(date) { return date.replaceAll("-",""); }
+      function t(key) { return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key; }
+      function text(el, value) { if (el) el.textContent = value; }
+      function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+      }
+      function formatDay(value, options={weekday:"short", month:"short", day:"numeric"}) {
+        const [y,m,d] = value.split("-").map(Number);
+        return new Intl.DateTimeFormat(lang==="fr"?"fr-FR":"en-US", options).format(new Date(y,m-1,d,12));
+      }
+      function formatTime(date) {
+        const d = new Date(date);
+        if (Number.isNaN(d.getTime())) return "—";
+        return new Intl.DateTimeFormat(lang==="fr"?"fr-FR":"en-GB",{hour:"2-digit",minute:"2-digit"}).format(d);
+      }
+      function oddsToDecimal(raw) {
+        if (raw == null) return null;
+        const s = String(raw).trim().replace(/[+]/g,"");
+        if (!/^-?\d+(\.\d+)?$/.test(s)) return null;
+        const n = Number(s);
+        if (!Number.isFinite(n) || n === 0) return null;
+        return n > 0 ? 1 + n/100 : 1 + 100/Math.abs(n);
+      }
+      function getMarket(event) {
+        const competition = event.competitions?.[0];
+        const candidates = competition?.odds || [];
+        for (const item of candidates) {
+          const ml = item.moneyline || item.moneyLine;
+          if (!ml) continue;
+          const raw = {
+            home: ml.home?.close?.odds || ml.home?.open?.odds || ml.home?.odds,
+            draw: ml.draw?.close?.odds || ml.draw?.open?.odds || ml.draw?.odds,
+            away: ml.away?.close?.odds || ml.away?.open?.odds || ml.away?.odds
+          };
+          const decimals = Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,oddsToDecimal(v)]));
+          if (Object.values(decimals).every(v=>v && v>1)) {
+            const implied = Object.fromEntries(Object.entries(decimals).map(([k,v])=>[k,1/v]));
+            const sum = Object.values(implied).reduce((a,b)=>a+b,0);
+            const fair = Object.fromEntries(Object.entries(implied).map(([k,v])=>[k,v/sum]));
+            return { fair, raw, provider:item.provider?.displayName || item.provider?.name || "ESPN odds feed" };
+          }
+        }
+        return null;
+      }
+      function getRecords(competitor) {
+        const summary = competitor?.records?.find(r => r.type === "total")?.summary || competitor?.records?.[0]?.summary || "";
+        return summary || "";
+      }
+      function eventStatus(event) {
+        const status = event.competitions?.[0]?.status?.type || event.status?.type || {};
+        return { state:status.state || "pre", completed:!!status.completed, detail:status.shortDetail || status.detail || "" };
+      }
+      function getAudit() {
+        try { const list = JSON.parse(localStorage.getItem(AUDIT_KEY) || "[]"); return Array.isArray(list) ? list : []; }
+        catch { return []; }
+      }
+      function saveAudit(list) {
+        try { localStorage.setItem(AUDIT_KEY, JSON.stringify(list.slice(-1200))); } catch {}
+      }
+      function competitorBy(event, side) { return event.competitions?.[0]?.competitors?.find(c=>c.homeAway===side) || null; }
+      function resultFor(event, side) {
+        const c = competitorBy(event, side);
+        const n = Number(c?.score);
+        return Number.isFinite(n) ? n : null;
+      }
+      function settleAudit() {
+        const audit = getAudit();
+        let changed = false;
+        const byId = new Map(events.map(e=>[String(e.id),e]));
+        for (const row of audit) {
+          const e = byId.get(String(row.id));
+          if (!e || row.outcome !== "pending") continue;
+          const st = eventStatus(e);
+          if (!st.completed) continue;
+          const h = resultFor(e,"home"), a = resultFor(e,"away");
+          if (h == null || a == null) continue;
+          const actual = h>a ? "home" : h<a ? "away" : "draw";
+          row.outcome = row.pick === actual ? "hit" : "miss";
+          row.score = `${h}–${a}`;
+          changed = true;
+        }
+        if (changed) saveAudit(audit);
+        renderAudit();
+      }
+      function captureMarketSnapshots() {
+        const audit = getAudit();
+        const known = new Set(audit.map(x=>String(x.id)));
+        let changed = false;
+        for (const e of events) {
+          const market = getMarket(e);
+          const status = eventStatus(e);
+          if (!market || status.completed || known.has(String(e.id))) continue;
+          const c = e.competitions?.[0]?.competitors || [];
+          const home = competitorBy(e,"home"), away = competitorBy(e,"away");
+          if (!home || !away) continue;
+          const highest = Object.entries(market.fair).sort((a,b)=>b[1]-a[1])[0];
+          audit.push({
+            id:String(e.id), date:e.date, competition:e.season?.name || e.league?.name || "",
+            home:home.team?.displayName || "Home", away:away.team?.displayName || "Away",
+            pick:highest[0], probability:highest[1], provider:market.provider, outcome:"pending"
+          });
+          known.add(String(e.id));
+          changed = true;
+        }
+        if (changed) saveAudit(audit);
+      }
+      function applyLanguage() {
+        document.documentElement.lang = lang;
+        document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+        text(document.getElementById("langToggle"), lang==="en"?"FR":"EN");
+        document.getElementById("dateInput").value = selectedDate;
+        updateDateLabels();
+        renderFilters();
+        renderFixtures();
+        renderBuilder();
+        renderAudit();
+      }
+      function updateDateLabels() {
+        text(document.getElementById("dateLabel"), formatDay(selectedDate,{weekday:"long",month:"long",day:"numeric"}));
+        text(document.getElementById("todayStamp"), formatDay(selectedDate,{year:"numeric",month:"long",day:"numeric"}));
+      }
+      function renderFilters() {
+        const root = document.getElementById("leagueFilters");
+        const all = `<button type="button" class="filter-chip ${activeLeague==="all"?"active":""}" data-league="all">${escapeHTML(t("allCompetitions"))}</button>`;
+        const chips = LEAGUES.map(l=>`<button type="button" class="filter-chip ${activeLeague===l.id?"active":""}" data-league="${escapeHTML(l.id)}">${escapeHTML(l.flag)} ${escapeHTML(l.name)}</button>`).join("");
+        root.innerHTML = all + chips;
+      }
+      function statusText(event) {
+        const s = eventStatus(event);
+        if (s.state==="in") return `<span class="live-label">● ${escapeHTML(t("live"))} ${escapeHTML(s.detail)}</span>`;
+        if (s.completed) return `<span class="kickoff">${escapeHTML(t("final"))} · ${escapeHTML(s.detail)}</span>`;
+        return `<span class="kickoff">${escapeHTML(formatTime(event.date))} ${escapeHTML(t("scheduled"))}</span>`;
+      }
+      function renderProbability(market, outcome) {
+        if (!market) return `<div class="prob-unavailable">${escapeHTML(t("noOdds"))}</div>`;
+        const labels = {home:t("home"),draw:t("draw"),away:t("away")};
+        return `<div class="prob-caption"><span>${escapeHTML(t("market"))} ${escapeHTML(market.provider)}</span><span>1X2</span></div>
+          <div class="prob-row">${["home","draw","away"].map(k=>`<div class="prob ${outcome===k?"leader":""}"><span>${escapeHTML(labels[k])}</span><b>${(market.fair[k]*100).toFixed(0)}%</b></div>`).join("")}</div>
+          <div class="odds-foot">${escapeHTML(t("provider"))}: ${escapeHTML(market.provider)} · margin removed</div>`;
+      }
+      function renderFixtures() {
+        const root = document.getElementById("fixtureList");
+        const filtered = events.filter(e => activeLeague==="all" || e.leagueId===activeLeague);
+        const marketCount = filtered.filter(e=>getMarket(e)).length;
+        text(document.getElementById("fixtureCount"), String(filtered.length));
+        text(document.getElementById("marketCount"), String(marketCount));
+        text(document.getElementById("coverageNote"), `${LEAGUES.length} ${t("totalTime")} · ${t("coverageNote")}`);
+        if (!filtered.length) {
+          root.innerHTML = `<div class="empty"><div class="empty-mark">⌁</div><strong>${escapeHTML(t("noMatches"))}</strong><p>${escapeHTML(t("noMatchesNote"))}</p></div>`;
+          return;
+        }
+        root.innerHTML = filtered.map(e => {
+          const league = LEAGUES.find(l=>l.id===e.leagueId);
+          const comp = e.competitions?.[0];
+          const home = competitorBy(e,"home"), away = competitorBy(e,"away");
+          const hName = home?.team?.displayName || "Home team";
+          const aName = away?.team?.displayName || "Away team";
+          const market = getMarket(e);
+          const st = eventStatus(e);
+          const scoreHTML = st.state==="in" || st.completed
+            ? `<span class="team-record">${escapeHTML(String(home?.score ?? "–"))}</span>`
+            : `<span class="team-record">${escapeHTML(getRecords(home) || "")}</span>`;
+          const awayScore = st.state==="in" || st.completed
+            ? `<span class="team-record">${escapeHTML(String(away?.score ?? "–"))}</span>`
+            : `<span class="team-record">${escapeHTML(getRecords(away) || "")}</span>`;
+          const fav = market ? Object.entries(market.fair).sort((a,b)=>b[1]-a[1])[0][0] : "";
+          const already = builder.find(x=>x.id===String(e.id));
+          const select = market ? `<select class="pick-select" aria-label="${escapeHTML(t("selectOutcome"))}" data-pick="${escapeHTML(e.id)}">
+            <option value="">${escapeHTML(t("selectOutcome"))}</option>
+            <option value="home" ${already?.pick==="home"?"selected":""}>${escapeHTML(t("home"))} · ${(market.fair.home*100).toFixed(0)}%</option>
+            <option value="draw" ${already?.pick==="draw"?"selected":""}>${escapeHTML(t("draw"))} · ${(market.fair.draw*100).toFixed(0)}%</option>
+            <option value="away" ${already?.pick==="away"?"selected":""}>${escapeHTML(t("away"))} · ${(market.fair.away*100).toFixed(0)}%</option>
+          </select>` : "";
+          return `<article class="fixture">
+            <div class="fixture-top"><div class="league-line"><span class="league-icon">${escapeHTML(league?.flag||"⚽")}</span><span class="league-name">${escapeHTML(league?.name || e.leagueName || "")}</span></div>${statusText(e)}</div>
+            <div class="fixture-main">
+              <div class="teams">
+                <div class="team"><span class="team-name">${escapeHTML(hName)}</span>${scoreHTML}</div>
+                <div class="team"><span class="team-name">${escapeHTML(aName)}</span>${awayScore}</div>
+              </div>
+              <div class="prob-block">${renderProbability(market,fav)}</div>
+              ${select}
+            </div>
+          </article>`;
+        }).join("");
+      }
+      function renderBuilder() {
+        const root = document.getElementById("builderContent");
+        text(document.getElementById("builderCount"), String(builder.length));
+        if (!builder.length) {
+          root.innerHTML = `<div class="builder-empty">${escapeHTML(t("builderEmpty"))}</div>`;
+          return;
+        }
+        const p = builder.reduce((acc,x)=>acc*x.probability,1);
+        const items = builder.map((x,i)=>`<div class="builder-item"><div><b>${escapeHTML(x.pickLabel)}</b><small>${escapeHTML(x.home)} vs ${escapeHTML(x.away)} · ${escapeHTML(x.league)}</small></div><button class="remove-pick" type="button" data-remove="${i}" aria-label="${escapeHTML(t("builderRemove"))}">×</button></div>`).join("");
+        root.innerHTML = `<div class="builder-list">${items}</div><div class="joint"><div class="joint-label">${escapeHTML(t("combined"))} · ${builder.length} ${escapeHTML(t("legs"))}</div><div class="joint-value">${(p*100).toFixed(2)}%</div><div class="joint-note">${escapeHTML(t("combinedNote"))}</div></div><button class="soft-button" id="clearBuilder" style="margin-top:10px;width:100%">${escapeHTML(t("removeAll"))}</button>`;
+      }
+      function renderAudit() {
+        const audit = getAudit();
+        const settled = audit.filter(x=>x.outcome==="hit"||x.outcome==="miss").length;
+        text(document.getElementById("auditSaved"), String(audit.length));
+        text(document.getElementById("auditSettled"), String(settled));
+        const root = document.getElementById("auditHistory");
+        if (!audit.length) {
+          root.innerHTML = `<div class="audit-row"><span>${escapeHTML(t("auditEmpty"))}</span></div>`;
+          return;
+        }
+        const labels={home:t("home"),draw:t("draw"),away:t("away")};
+        root.innerHTML = audit.slice().reverse().slice(0,30).map(x=>{
+          const outcome=x.outcome==="pending"?t("auditPending"):x.outcome==="hit"?t("auditHit"):t("auditMiss");
+          const date=x.date?formatTime(x.date):"";
+          return `<div class="audit-row"><span><b>${escapeHTML(x.home)} – ${escapeHTML(x.away)}</b><br>${escapeHTML(date)} · ${escapeHTML(labels[x.pick]||x.pick)} ${Math.round(x.probability*100)}%</span><span>${escapeHTML(x.score||outcome)}</span></div>`;
+        }).join("");
+      }
+      function showToast(message) {
+        const el=document.getElementById("toast");
+        text(el,message); el.classList.add("show");
+        clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),2400);
+      }
+      async function fetchLeague(league) {
+        const url=`https://site.api.espn.com/apis/site/v2/sports/soccer/${encodeURIComponent(league.id)}/scoreboard?dates=${ymd(selectedDate)}&limit=100`;
+        const response=await fetch(url,{cache:"no-store",headers:{Accept:"application/json"}});
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data=await response.json();
+        return (data.events||[]).map(e=>({...e,leagueId:league.id,leagueName:league.name}));
+      }
+      async function loadData(showMessage=false) {
+        if (busy) return;
+        busy=true;
+        const btn=document.getElementById("refreshBtn");
+        btn.disabled=true;
+        text(document.getElementById("updatedAt"),"…");
+        const results=[];
+        let failed=0;
+        const queue=LEAGUES.slice();
+        const worker=async()=>{ while(queue.length){const league=queue.shift();try{results.push(...await fetchLeague(league));}catch{failed++;}}};
+        await Promise.all(Array.from({length:4},worker));
+        events=results.sort((a,b)=>new Date(a.date)-new Date(b.date));
+        failures=failed;
+        captureMarketSnapshots();
+        settleAudit();
+        text(document.getElementById("updatedAt"),new Intl.DateTimeFormat(lang==="fr"?"fr-FR":"en-US",{hour:"2-digit",minute:"2-digit"}).format(new Date()));
+        text(document.getElementById("updateNote"),failed ? `${failed}/${LEAGUES.length} ${t("totalTime")}` : `${LEAGUES.length} ${t("totalTime")}`);
+        document.getElementById("coverageBadge").innerHTML=`<i class="pulse"></i><span>${LEAGUES.length} ${lang==="fr"?"LIGUES":"LEAGUES"}</span>`;
+        renderFilters(); renderFixtures();
+        busy=false; btn.disabled=false;
+        if(showMessage) showToast(failed?t("refreshError"):t("refreshed"));
+      }
+      function moveDate(days) {
+        const [y,m,d]=selectedDate.split("-").map(Number);
+        const next=new Date(y,m-1,d+days,12);
+        selectedDate=localDateISO(next);
+        document.getElementById("dateInput").value=selectedDate;
+        updateDateLabels();
+        builder=[];
+        renderBuilder();
+        loadData();
+      }
+      function outcomeLabel(key) { return key==="home"?t("home"):key==="draw"?t("draw"):t("away"); }
+      function eventsById(id) { return events.find(e=>String(e.id)===String(id)); }
+
+      document.getElementById("langToggle").addEventListener("click",()=>{
+        lang=lang==="en"?"fr":"en"; localStorage.setItem(LANG_KEY,lang); applyLanguage();
+      });
+      document.getElementById("prevDay").addEventListener("click",()=>moveDate(-1));
+      document.getElementById("nextDay").addEventListener("click",()=>moveDate(1));
+      document.getElementById("dateInput").addEventListener("change",e=>{
+        if(!e.target.value)return; selectedDate=e.target.value; updateDateLabels(); builder=[]; renderBuilder(); loadData();
+      });
+      document.getElementById("refreshBtn").addEventListener("click",()=>loadData(true));
+      document.getElementById("leagueFilters").addEventListener("click",e=>{
+        const btn=e.target.closest("[data-league]"); if(!btn)return;
+        activeLeague=btn.dataset.league; renderFilters(); renderFixtures();
+      });
+      document.getElementById("fixtureList").addEventListener("change",e=>{
+        const select=e.target.closest("[data-pick]"); if(!select)return;
+        const event=eventsById(select.dataset.pick);
+        const market=event&&getMarket(event);
+        if(!event||!market||!select.value){builder=builder.filter(x=>x.id!==String(select.dataset.pick));renderBuilder();return;}
+        const home=competitorBy(event,"home"),away=competitorBy(event,"away");
+        const league=LEAGUES.find(x=>x.id===event.leagueId);
+        const item={
+          id:String(event.id),pick:select.value,probability:market.fair[select.value],
+          pickLabel:`${outcomeLabel(select.value)} · ${(market.fair[select.value]*100).toFixed(0)}%`,
+          home:home?.team?.displayName||"Home",away:away?.team?.displayName||"Away",league:league?.name||""
+        };
+        builder=builder.filter(x=>x.id!==item.id); builder.push(item);
+        renderBuilder();
+      });
+      document.getElementById("builderContent").addEventListener("click",e=>{
+        const remove=e.target.closest("[data-remove]");
+        if(remove){builder.splice(Number(remove.dataset.remove),1);renderBuilder();renderFixtures();}
+        if(e.target.id==="clearBuilder"){builder=[];renderBuilder();renderFixtures();}
+      });
+      document.getElementById("clearAudit").addEventListener("click",()=>{
+        localStorage.removeItem(AUDIT_KEY); renderAudit(); showToast(t("cleared"));
+      });
+      document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadData();});
+      applyLanguage();
+      loadData();
+      window.setInterval(()=>{if(!document.hidden)loadData();},5*60*1000);
+    })();
+  </script>
+</body>
+</html>
