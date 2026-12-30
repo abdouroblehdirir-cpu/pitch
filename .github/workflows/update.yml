@@ -76,11 +76,19 @@ jobs:
           fi
           if git diff --cached --quiet; then
             echo "No data changes to commit."
-          else
-            git commit -m "chore(data): automated refresh $(date -u +'%Y-%m-%dT%H:%MZ')"
-            git pull --rebase --autostash origin main
-            git push origin HEAD:main
+            exit 0
           fi
+          git commit -m "chore(data): automated refresh $(date -u +'%Y-%m-%dT%H:%MZ')"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase -X theirs origin main && git push origin HEAD:main; then
+              echo "Data pushed on attempt $i."
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            sleep 6
+          done
+          echo "Could not push refreshed data after 5 attempts." >&2
+          exit 1
 
       - name: Signal engine failure
         if: steps.engine.outputs.code != '0'
