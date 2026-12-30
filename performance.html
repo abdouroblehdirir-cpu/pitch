@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Performance &amp; Methodology — PITCH</title>
+  <meta name="description" content="PITCH performance telemetry: live record, walk-forward replay, calibration bands, model audit, market and league hit rates, bookmaker comparison and the raw transparency ledger.">
+  <meta name="theme-color" content="#12002b">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/pitch.css">
+</head>
+<body data-page="perf">
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <div class="bg-veil" aria-hidden="true"></div>
+  <div class="scan" aria-hidden="true"></div>
+  <div id="chrome-top"></div>
+
+  <main>
+    <div class="wrap">
+      <div class="page-head rv">
+        <span class="kicker">PITCH // 03</span>
+        <h1 class="grad" data-i18n="perf.title"></h1>
+        <p data-i18n="perf.sub"></p>
+        <div id="health"></div>
+      </div>
+
+      <section class="rv" aria-label="Records">
+        <div class="record-grid" id="recordGrid"></div>
+      </section>
+
+      <section class="rv" aria-label="Audits">
+        <details class="acc" open>
+          <summary><span data-i18n="perf.walk.title"></span><span class="sum-meta" id="walkMeta"></span></summary>
+          <div class="acc-body">
+            <p class="sec-sub" data-i18n="perf.walk.sub"></p>
+            <div class="tbl-wrap tbl-scroll"><table class="tbl" id="walkTbl"></table></div>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary><span data-i18n="perf.cal.title"></span><span class="sum-meta" id="calMeta"></span></summary>
+          <div class="acc-body">
+            <p class="sec-sub" data-i18n="perf.cal.sub"></p>
+            <div class="tbl-wrap"><table class="tbl" id="calTbl"></table></div>
+            <p class="odds-note" id="pickEval"></p>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary><span data-i18n="perf.cal.auto.title"></span><span class="sum-meta" id="autoMeta"></span></summary>
+          <div class="acc-body">
+            <p class="sec-sub" data-i18n="perf.cal.auto.sub"></p>
+            <div class="cal-grid" id="calAuto"></div>
+            <h3 class="grad" style="margin-top:14px" data-i18n="perf.cal.updates"></h3>
+            <div id="calUpdates"></div>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary><span data-i18n="perf.models.title"></span><span class="sum-meta" id="modelMeta"></span></summary>
+          <div class="acc-body">
+            <p class="sec-sub" data-i18n="perf.models.sub"></p>
+            <div class="tbl-wrap"><table class="tbl" id="modelTbl"></table></div>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary><span data-i18n="perf.markets.title"></span><span class="sum-meta" id="mktMeta"></span></summary>
+          <div class="acc-body">
+            <p class="sec-sub" data-i18n="perf.markets.sub"></p>
+            <div class="tbl-wrap tbl-scroll"><table class="tbl" id="mktTbl"></table></div>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary><span data-i18n="perf.leagues.title"></span><span class="sum-meta" id="lgMeta"></span></summary>
+          <div class="acc-body">
+            <p class="sec-sub" data-i18n="perf.leagues.sub"></p>
+            <div class="tbl-wrap tbl-scroll"><table class="tbl" id="lgTbl"></table></div>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary><span data-i18n="perf.odds.title"></span><span class="sum-meta" id="bkMeta"></span></summary>
+          <div class="acc-body">
+            <p class="sec-sub" data-i18n="perf.odds.sub"></p>
+            <div class="stats" id="valueBox" style="margin-bottom:14px"></div>
+            <div class="tbl-wrap"><table class="tbl" id="bkTbl"></table></div>
+            <p class="odds-note" data-i18n="perf.odds.note"></p>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary><span data-i18n="perf.cov.title"></span><span class="sum-meta" id="covMeta"></span></summary>
+          <div class="acc-body">
+            <p class="sec-sub" data-i18n="perf.cov.sub"></p>
+            <div class="stats" id="covStats"></div>
+            <h3 class="grad" style="margin-top:14px" data-i18n="perf.cov.list"></h3>
+            <div class="chips" id="covChips"></div>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary><span data-i18n="perf.ledger.title"></span><span class="sum-meta" id="ledMeta"></span></summary>
+          <div class="acc-body">
+            <p class="sec-sub" data-i18n="perf.ledger.sub"></p>
+            <div id="ledgerBox"></div>
+          </div>
+        </details>
+      </section>
+
+      <section id="method" class="rv">
+        <div class="sec-title"><h2 class="grad" data-i18n="perf.method.title"></h2></div>
+        <div class="panel">
+          <ol class="method-list">
+            <li data-i18n="perf.method.p1"></li>
+            <li data-i18n="perf.method.p2"></li>
+            <li data-i18n="perf.method.p3"></li>
+            <li data-i18n="perf.method.p4"></li>
+            <li data-i18n="perf.method.p5"></li>
+          </ol>
+        </div>
+        <div class="disclaimer" style="margin-top:16px">
+          <h3 data-i18n="perf.disclaimer.title"></h3>
+          <p data-i18n="perf.disclaimer.p1"></p>
+          <p data-i18n="perf.disclaimer.p2"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="chrome-bottom"></div>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/performance.js"></script>
+</body>
+</html>
