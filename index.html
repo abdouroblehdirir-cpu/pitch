@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PITCH — 3D ASCII Football Match Prediction Engine</title>
+  <meta name="description" content="PITCH: free, automated, bilingual (EN/FR) 3D ASCII football match prediction and analytics. Daily safest pre-match forecasts, walk-forward audit, auto-calibration, East Africa Time.">
+  <meta name="theme-color" content="#12002b">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/pitch.css">
+</head>
+<body data-page="home">
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <div class="bg-veil" aria-hidden="true"></div>
+  <div class="scan" aria-hidden="true"></div>
+  <div id="chrome-top"></div>
+
+  <main>
+    <div class="wrap">
+      <section class="hero panel rv" aria-labelledby="heroTitle">
+        <div>
+          <span class="kicker" data-i18n="home.kicker"></span>
+          <h1 id="heroTitle"><span class="grad" data-i18n="home.title1"></span></h1>
+          <div class="h-sub" data-i18n="home.title2"></div>
+          <p class="lead" data-i18n="home.sub"></p>
+          <div class="hero-cta">
+            <a class="btn" href="prediction-center.html" data-i18n="home.cta1"></a>
+            <a class="btn alt" href="performance.html" data-i18n="home.cta2"></a>
+          </div>
+        </div>
+        <div class="hero-stage" aria-hidden="true">
+          <span class="float-sym">∑</span><span class="float-sym">λ</span><span class="float-sym">π</span>
+          <div class="cube">
+            <div class="face f1">1X2<br>xG</div>
+            <div class="face f2">∑λ<br>∇Δ</div>
+            <div class="face f3">O/U<br>BTTS</div>
+            <div class="face f4">ELO<br>σ²</div>
+            <div class="face f5">✓✓<br>◆◆</div>
+            <div class="face f6">π≈<br>∞</div>
+          </div>
+          <div class="cube-shadow"></div>
+          <pre class="ascii-pitch">+--------------------------+
+|  ██  PITCH 3D  ██        |
+|   o        .--.          |
+|  /|\      /    \   ▓▓▓▓  |
+|  / \     |  ⚽  | ▓▓▓▓▓▓ |
+|          \    /   ▓▓▓▓  |
+|           '--'           |
++--------------------------+</pre>
+        </div>
+      </section>
+
+      <section id="summary" class="rv">
+        <div class="sec-title">
+          <h2 class="grad" data-i18n="home.summary"></h2>
+          <span class="tag lime" id="todayTag">EAT</span>
+        </div>
+        <p class="sec-sub" id="todayLine">…</p>
+        <div class="stats" id="todayStats"></div>
+      </section>
+
+      <section class="rv" aria-label="Engine record">
+        <div class="stats" id="recordStats"></div>
+      </section>
+
+      <div class="split">
+        <section class="rv">
+          <div class="sec-title">
+            <h2 class="grad" data-i18n="home.picks.title"></h2>
+            <span class="tag pink" id="picksDate"></span>
+          </div>
+          <p class="sec-sub" data-i18n="home.picks.sub"></p>
+          <div id="picks"><div class="loader">…</div></div>
+        </section>
+
+        <aside>
+          <section class="panel teal rv">
+            <div class="sec-title"><h2 class="grad" data-i18n="home.news.title"></h2></div>
+            <p class="sec-sub" data-i18n="home.news.sub"></p>
+            <ul class="news-list" id="news"></ul>
+          </section>
+          <section class="panel pink rv" style="margin-top:16px">
+            <div class="sec-title"><h2 class="grad" data-i18n="home.radar.title"></h2></div>
+            <p class="sec-sub" data-i18n="home.radar.sub"></p>
+            <div class="stats" id="radarStats" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+            <div class="chips" id="radarChips"></div>
+          </section>
+          <section class="panel rv" style="margin-top:16px">
+            <div class="sec-title"><h2 class="grad" data-i18n="home.method.title"></h2></div>
+            <p data-i18n="home.method.text"></p>
+            <a class="btn alt tiny" href="performance.html#method" data-i18n="home.method.cta"></a>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <div id="chrome-bottom"></div>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/home.js"></script>
+</body>
+</html>
