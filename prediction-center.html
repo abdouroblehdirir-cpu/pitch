@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prediction Center — PITCH</title>
+  <meta name="description" content="PITCH Prediction Center: daily pre-match forecasts for every competition, with every market, filters, calendar and the safest value board.">
+  <meta name="theme-color" content="#12002b">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/pitch.css">
+</head>
+<body data-page="predict">
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <div class="bg-veil" aria-hidden="true"></div>
+  <div class="scan" aria-hidden="true"></div>
+  <div id="chrome-top"></div>
+
+  <main>
+    <div class="wrap">
+      <div class="page-head rv">
+        <span class="kicker">PITCH // 02</span>
+        <h1 class="grad" data-i18n="pred.title"></h1>
+        <p data-i18n="pred.sub"></p>
+      </div>
+
+      <section class="panel rv" aria-label="Filters">
+        <div class="filters">
+          <div class="field">
+            <label for="dateInput" data-i18n="pred.date"></label>
+            <div class="date-nav">
+              <button class="btn tiny alt" id="prevDate" type="button" data-i18n="common.prev"></button>
+              <input type="date" id="dateInput">
+              <button class="btn tiny alt" id="nextDate" type="button" data-i18n="common.next"></button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="compSel" data-i18n="pred.comp"></label>
+            <select id="compSel"></select>
+          </div>
+          <div class="field">
+            <label for="timeSel" data-i18n="pred.timeline"></label>
+            <select id="timeSel">
+              <option value="all" data-i18n="pred.tl.all"></option>
+              <option value="m" data-i18n="pred.tl.m"></option>
+              <option value="a" data-i18n="pred.tl.a"></option>
+              <option value="e" data-i18n="pred.tl.e"></option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="boardChk" data-i18n="pred.board">&nbsp;</label>
+            <label class="board-toggle" for="boardChk">
+              <input type="checkbox" id="boardChk">
+              <span id="boardTxt" data-i18n="pred.board"></span>
+            </label>
+          </div>
+        </div>
+        <div class="date-chips" id="dateChips" role="group" aria-label="Dates"></div>
+        <div class="odds-note" id="boardHint" data-i18n="pred.board.hint" hidden></div>
+      </section>
+
+      <div class="slate-meta" id="slateMeta"></div>
+      <section id="slate" aria-live="polite">
+        <div class="loader">…</div>
+      </section>
+      <div class="pager" id="pager"></div>
+    </div>
+  </main>
+
+  <div id="chrome-bottom"></div>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/predictions.js"></script>
+</body>
+</html>
