@@ -1,0 +1,76 @@
+name: PITCH auto-update
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  push:
+    branches: [main]
+    paths-ignore:
+      - "data/**"
+  workflow_dispatch:
+    inputs:
+      backfill:
+        description: "Days of history to fetch and replay (0 = normal update)"
+        required: false
+        default: "0"
+      replay_days:
+        description: "Walk-forward replay days"
+        required: false
+        default: "10"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pitch-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run prediction engine (stdlib only, no paid keys)
+        id: engine
+        shell: bash
+        run: |
+          set +e
+          BACKFILL="${{ github.event.inputs.backfill || '0' }}"
+          REPLAY="${{ github.event.inputs.replay_days || '10' }}"
+          python3 engine/run.py --backfill "$BACKFILL" --replay-days "$REPLAY"
+          code=$?
+          if [ "$code" -ne 0 ]; then
+            python3 engine/run.py --mark-failed
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Commit refreshed data
+        shell: bash
+        run: |
+          git config user.name "pitch-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "chore(data): automated refresh $(date -u +'%Y-%m-%dT%H:%MZ')"
+            git pull --rebase --autostash origin main
+            git push origin HEAD:main
+          fi
+
+      - name: Signal engine failure
+        if: steps.engine.outputs.code != '0'
+        run: |
+          echo "Engine run failed. See data/status.json and the job log."
+          exit 1
