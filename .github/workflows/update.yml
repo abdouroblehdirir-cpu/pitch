@@ -40,6 +40,15 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Unpack engine source
+        shell: bash
+        run: |
+          if [ -d engine/pack ]; then
+            cat engine/pack/p*.part | base64 -d | xz -d > engine/run.py
+            chmod +x engine/run.py
+            python3 -m py_compile engine/run.py
+          fi
+
       - name: Run prediction engine (stdlib only, no paid keys)
         id: engine
         shell: bash
@@ -61,6 +70,10 @@ jobs:
           git config user.name "pitch-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
+          if [ -d engine/pack ]; then
+            git add engine/run.py
+            git rm -r -q engine/pack
+          fi
           if git diff --cached --quiet; then
             echo "No data changes to commit."
           else
