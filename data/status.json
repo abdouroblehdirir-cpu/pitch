@@ -1,1 +1,1 @@
-{"last_run":"2026-12-31T16:40:59Z","ok":true,"sources":{"livescore":{"dates":8,"matches":798,"errors":0},"football_data":{"fixtures_rows":58}},"errors":[],"backfill":0,"history":{"matches":35999,"added":18},"live":{"new_predictions":11},"duration_s":4.7}
+{"last_run":"2026-12-31T22:31:40Z","ok":true,"sources":{"livescore":{"dates":8,"matches":739,"errors":0},"football_data":{"fixtures_rows":132}},"errors":[],"backfill":0,"history":{"matches":36011,"added":12},"live":{"new_predictions":48},"duration_s":4.4}
